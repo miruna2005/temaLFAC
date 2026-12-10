@@ -30,10 +30,10 @@ run {
         Print(p.name);
     }
     delete products where available == false;
-    delete affordable;
     if (products != affordable) {
         Print("The tables contain different rows");
     } else {
         Print("The tables match");
     }
+    delete affordable;
 }
