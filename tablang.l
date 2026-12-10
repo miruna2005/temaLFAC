@@ -1,53 +1,50 @@
+%option noyywrap yylineno
 %{
-#include <cstring>
+#include "ast.hpp"
 #include "tablang.tab.h"
+#include <cstdlib>
+#include <cstring>
+extern int yylineno;
+#define YY_DECL int yylex(ParseContext* context)
 %}
-
-%option noyywrap
-%option nounput
-%option yylineno
-
 %%
-
-"int"       { yylval.str = strdup(yytext); return INT; }
-"float"     { yylval.str = strdup(yytext); return FLOAT; }
-"string"    { yylval.str = strdup(yytext); return STRING; }
-"bool"      { yylval.str = strdup(yytext); return BOOL; }
-"record"    { return RECORD; }
-"table"     { return TABLE; }
-"run"       { return RUN; }
-"if"        { return IF; }
-"else"      { return ELSE; }
-"foreach"   { return FOREACH; }
-"in"        { return IN; }
-"insert"    { return INSERT; }
-"into"      { return INTO; }
-"update"    { return UPDATE; }
-"set"       { return SET; }
-"delete"    { return DELETE; }
-"from"      { return FROM; }
-"select"    { return SELECT; }
-"where"     { return WHERE; }
-"Print"     { return PRINT; }
-"Show"      { return SHOW; }
-
-"true"      { yylval.bval = true; return BOOL_VAL; }
-"false"     { yylval.bval = false; return BOOL_VAL; }
-
-":="        { return ASSIGN; }
-"=="        { return EQ; }
-"!="        { return NEQ; }
-"<="        { return LE; }
-">="        { return GE; }
-"&&"        { return AND; }
-"||"        { return OR; }
-
-[0-9]+\.[0-9]+  { yylval.fval = atof(yytext); return FLOAT_VAL; }
-[0-9]+          { yylval.ival = atoi(yytext); return INT_VAL; }
-\"[^\"\n]*\"    { yylval.str = strdup(yytext); return STRING_VAL; }
-[a-zA-Z_][a-zA-Z0-9_]* { yylval.str = strdup(yytext); return ID; }
-
-[ \t\r\n]+  { }
-.           { return yytext[0]; }
-
+[ \t\r\n]+                  ;
+"//"[^\n]*                  ;
+"int"                       return INT;
+"float"                     return FLOAT;
+"string"                    return STRING;
+"bool"                      return BOOL;
+"record"                    return RECORD;
+"table"                     return TABLE;
+"fn"                        return FN;
+"run"                       return RUN;
+"if"                        return IF;
+"else"                      return ELSE;
+"foreach"                   return FOREACH;
+"in"                        return IN;
+"insert"                    return INSERT;
+"update"                    return UPDATE;
+"delete"                    return DELETE;
+"select"                    return SELECT;
+"from"                      return FROM;
+"where"                     return WHERE;
+"set"                       return SET;
+"Print"                     return PRINT;
+"Show"                      return SHOW;
+"true"                      return TRUE;
+"false"                     return FALSE;
+"and"                       return AND;
+"or"                        return OR;
+"&&"                        return AND;
+"||"                        return OR;
+":="                        return ASSIGN;
+"=="                        return EQ;
+"!="                        return NE;
+"<="                        return LE;
+">="                        return GE;
+[0-9]+\.[0-9]+([eE][+-]?[0-9]+)? { yylval.text = strdup(yytext); return FLOAT_LITERAL; }
+[0-9]+                      { yylval.text = strdup(yytext); return INT_LITERAL; }
+\"([^\\\"]|\\.)*\"        { yylval.text = strdup(yytext); return STRING_LITERAL; }
+[A-Za-z_][A-Za-z0-9_]*     { yylval.text = strdup(yytext); return context->record_types.count(yytext) ? RECORD_NAME : IDENT; }
+.                           return yytext[0];
 %%

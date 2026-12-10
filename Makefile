@@ -1,13 +1,13 @@
 CXX = g++
-CXXFLAGS = -std=c++17 -Wall
+CXXFLAGS = -std=c++17 -Wall -Wextra -pedantic
 
 all: tablang
 
-tablang: lex.yy.c tablang.tab.c
-	$(CXX) $(CXXFLAGS) -o tablang lex.yy.c tablang.tab.c -lfl
+tablang: lex.yy.c tablang.tab.c main.cpp semantic.cpp semantic.hpp ast.hpp
+	$(CXX) $(CXXFLAGS) -o tablang lex.yy.c tablang.tab.c main.cpp semantic.cpp -lfl
 
-tablang.tab.c tablang.tab.h: tablang.y
-	bison -d tablang.y
+tablang.tab.c tablang.tab.h: tablang.y ast.hpp
+	bison -Wall -Werror=conflicts-sr -Werror=conflicts-rr -d tablang.y
 
 lex.yy.c: tablang.l tablang.tab.h
 	flex tablang.l
