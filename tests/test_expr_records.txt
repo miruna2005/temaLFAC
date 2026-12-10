@@ -1,0 +1,25 @@
+record Student {
+    string nume;
+    int varsta;
+    float medie;
+    bool integralist;
+};
+
+int x;
+float prag;
+
+float calculeazaBonus(Student s, float factor) {
+    float rezultat;
+    rezultat := s.medie * factor + 1.5;
+    rezultat := -rezultat + (x % 3);
+}
+
+run {
+    Student s1;
+    bool admis;
+    x := 10;
+    s1 := Student { nume: "Ana", varsta: 20, medie: 9.5, integralist: true };
+    s1.varsta := s1.varsta + 1;
+    admis := s1.integralist && (s1.medie >= 8.5 || !(s1.varsta > 25));
+    calculeazaBonus(s1, 1.1);
+}

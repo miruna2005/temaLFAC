@@ -25,6 +25,14 @@ void yyerror(const char* s);
 %token PRINT SHOW
 %token ASSIGN EQ NEQ LE GE AND OR
 
+%left OR
+%left AND
+%nonassoc EQ NEQ
+%nonassoc '<' '>' LE GE
+%left '+' '-'
+%left '*' '/' '%'
+%right '!' UMINUS
+
 %start program
 
 %%
@@ -107,7 +115,69 @@ stmt_list
     ;
 
 stmt
-    : ';'
+    : ID ASSIGN expr ';'
+    | ID '.' ID ASSIGN expr ';'
+    | ID ASSIGN record_literal ';'
+    | func_call ';'
+    | ';'
+    ;
+
+record_literal
+    : ID '{' field_init_list '}'
+    ;
+
+field_init_list
+    : field_init
+    | field_init_list ',' field_init
+    ;
+
+field_init
+    : ID ':' expr
+    ;
+
+func_call
+    : ID '(' arg_list_opt ')'
+    ;
+
+arg_list_opt
+    :
+    | arg_list
+    ;
+
+arg_list
+    : arg_item
+    | arg_list ',' arg_item
+    ;
+
+arg_item
+    : expr
+    | record_literal
+    ;
+
+expr
+    : expr '+' expr
+    | expr '-' expr
+    | expr '*' expr
+    | expr '/' expr
+    | expr '%' expr
+    | expr EQ expr
+    | expr NEQ expr
+    | expr '<' expr
+    | expr '>' expr
+    | expr LE expr
+    | expr GE expr
+    | expr AND expr
+    | expr OR expr
+    | '!' expr
+    | '-' expr %prec UMINUS
+    | '(' expr ')'
+    | ID '.' ID
+    | func_call
+    | ID
+    | INT_VAL
+    | FLOAT_VAL
+    | STRING_VAL
+    | BOOL_VAL
     ;
 
 %%

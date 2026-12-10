@@ -4,6 +4,7 @@
 %}
 
 %option noyywrap
+%option nounput
 %option yylineno
 
 %%
