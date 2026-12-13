@@ -1,11 +1,9 @@
-%option noyywrap yylineno
+%option noyywrap yylineno nounput noinput
 %{
-#include "ast.hpp"
 #include "tablang.tab.h"
 #include <cstdlib>
 #include <cstring>
-extern int yylineno;
-#define YY_DECL int yylex(ParseContext* context)
+bool is_record_name(const char* name);
 %}
 %%
 [ \t\r\n]+                  ;
@@ -42,9 +40,9 @@ extern int yylineno;
 "!="                        return NE;
 "<="                        return LE;
 ">="                        return GE;
-[0-9]+\.[0-9]+([eE][+-]?[0-9]+)? { yylval.text = strdup(yytext); return FLOAT_LITERAL; }
-[0-9]+                      { yylval.text = strdup(yytext); return INT_LITERAL; }
-\"([^\\\"]|\\.)*\"        { yylval.text = strdup(yytext); return STRING_LITERAL; }
-[A-Za-z_][A-Za-z0-9_]*     { yylval.text = strdup(yytext); return context->record_types.count(yytext) ? RECORD_NAME : IDENT; }
+[0-9]+\.[0-9]+([eE][+-]?[0-9]+)? return FLOAT_LITERAL;
+[0-9]+                      return INT_LITERAL;
+\"([^\\\"]|\\.)*\"        return STRING_LITERAL;
+[A-Za-z_][A-Za-z0-9_]*     { yylval.text = strdup(yytext); return is_record_name(yytext) ? RECORD_NAME : IDENT; }
 .                           return yytext[0];
 %%

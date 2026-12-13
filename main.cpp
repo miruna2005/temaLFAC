@@ -1,11 +1,30 @@
-#include "ast.hpp"
-#include "semantic.hpp"
-#include "runtime.hpp"
+#include <cstdio>
 #include <iostream>
 #include <string>
+#include <unordered_set>
 
-int yyparse(ParseContext*);
+int yyparse();
 extern FILE* yyin;
+extern int yylineno;
+
+namespace {
+std::unordered_set<std::string>& record_names() {
+    static std::unordered_set<std::string> names;
+    return names;
+}
+}
+
+void register_record_name(const char* name) {
+    record_names().insert(name);
+}
+
+bool is_record_name(const char* name) {
+    return record_names().count(name) != 0;
+}
+
+void yyerror(const char* message) {
+    std::cerr << "syntax error at line " << yylineno << ": " << message << '\n';
+}
 
 int main(int argc, char** argv) {
     if (argc > 2) {
@@ -19,11 +38,9 @@ int main(int argc, char** argv) {
             return 2;
         }
     }
-    ParseContext context;
-    int result = yyparse(&context);
+    int result = yyparse();
     if (argc == 2) std::fclose(yyin);
-    if (result != 0 || !context.program) return 1;
-    std::cout << "Program parsed successfully.\n";
-    if (!analyze_program(context.program, std::cout)) return 1;
-    return execute_program(context.program, std::cout, std::cerr) ? 0 : 1;
+    if (result != 0) return 1;
+    std::cout << "Program syntax is valid.\n";
+    return 0;
 }
