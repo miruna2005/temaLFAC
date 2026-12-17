@@ -143,6 +143,7 @@ primary: INT_LITERAL
  | FALSE
  | identifier
  | identifier '.' identifier
+ | identifier '(' arguments ')'
  | '(' expression ')'
  | record_literal
 ;
