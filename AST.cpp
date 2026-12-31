@@ -119,5 +119,118 @@ Value ASTNode::eval(Context& ctx) const {
         else if (v.type==ExprType::Bool)std::cout<<(v.boolVal ? "true" : "false")<<std::endl;
         return v;
     }
+    if (kind==NodeKind::RecordLit){
+        std::map<std::string, Value> rec;
+        for(ASTNode* child : children){
+            if(child && child -> kind == NodeKind::Assign && child->children.size()==1){
+                rec[child->label]=child->children[0]->eval(ctx);
+            }
+        }
+        return Value::makeRecord(rec);
+    }
+    if(kind==NodeKind::Show && children.size()==1){
+        std::string tName=children[0]->label;
+        if(!ctx.vars.count(tName)) return Value();
+        const auto& rows=ctx.vars.at(tName).tableVal;
+        if(rows.empty()){
+            std::cout<<tName<<"(empty)\n";
+            return Value();
+        }
+        for(const auto& [k,_] : rows[0].recordVal) {
+            std::cout<< k << "\t";
+        }
+        std::cout<<"\n";
+        for(const auto& row : rows) {
+            for(const auto& [_, v] : row.recordVal){
+                if(v.type==ExprType::Int) std::cout<<v.intVal<<"\t";
+                else if (v.type==ExprType::Float) std::cout<<v.floatVal<<"\t";
+                else if (v.type==ExprType::String) std::cout<<v.strVal<<"\t";
+                else if (v.type==ExprType::Bool) std::cout<<(v.boolVal ? "true" : "false") <<"\t";
+            }
+            std::cout<<"\n";
+        }
+        return ctx.vars.at(tName);
+    }
+    if(kind ==NodeKind::Insert && children.size()==2){
+        std::string tName=children[0]->label;
+        Value row =children[1]->eval(ctx);
+        if(!ctx.vars.count(tName)){
+            ctx.vars[tName]=Value::makeTable({});
+        }
+        ctx.vars[tName].tableVal.push_back(row);
+        return row;
+    }
+
+    if(kind==NodeKind::Delete && !children.empty()){
+        std::string tName=children[0]->label;
+        if(!ctx.vars.count(tName)) return Value();
+        auto& rows=ctx.vars[tName].tableVal;
+        ASTNode* cond=(children.size()==2) ? children[1] : nullptr;
+        std::vector<Value> kept;
+        for(auto& row:rows){
+            Value* prev= ctx.currentRow;
+            ctx.currentRow=&row;
+            bool match= cond ? cond->eval(ctx).boolVal : true;
+            ctx.currentRow=prev;
+            if(!match) kept.push_back(row);
+        }
+        rows=kept;
+        return ctx.vars[tName];
+    }
+    if(kind==NodeKind::Update && !children.empty()){
+        std::string tName=children[0]->label;
+        if(!ctx.vars.count(tName)) return Value();
+        auto& rows =ctx.vars[tName].tableVal;
+        size_t startIdx=1;
+        ASTNode* cond=nullptr;
+        if(children.size()>1 && children[1]->kind != NodeKind::Assign) {
+            cond=children[1];
+            startIdx=2;
+        }
+        for (auto& row : rows){
+            Value* prev =ctx.currentRow;
+            ctx.currentRow=&row;
+            bool match=cond ? cond->eval(ctx).boolVal : true;
+            if(match){
+                for(size_t i=startIdx; i<children.size(); ++i){
+                    ASTNode* assign=children[i];
+                    if(assign->kind==NodeKind::Assign && assign->children.size()==1){
+                        row.recordVal[assign->label]=assign->children[0]->eval(ctx);
+                    }
+                }
+
+            }
+            ctx.currentRow=prev;
+        }
+        return ctx.vars[tName];
+    }
+    if(kind==NodeKind::Select && !children.empty()){
+        std::string tName=children[0]->label;
+        if(!ctx.vars.count(tName)) return Value::makeTable({});
+        auto& rows=ctx.vars[tName].tableVal;
+        size_t startIdx=1;
+        ASTNode* cond=nullptr;
+        if(children.size()>1 && children[1]->kind!=NodeKind::Id) {
+            cond=children[1];
+            startIdx=2;
+        }
+        std::vector<Value> result;
+        for(auto& row : rows){
+            Value* prev=ctx.currentRow;
+            ctx.currentRow=&row;
+            bool match= cond ? cond->eval(ctx).boolVal : true;
+            if(match){
+                std::map<std::string, Value> projected;
+                for (size_t i= startIdx; i<children.size(); ++i){
+                    std::string f = children[i]->label;
+                    if(row.recordVal.count(f)) projected[f]=row.recordVal.at(f);
+                }
+                result.push_back(Value::makeRecord(projected));
+            }
+            ctx.currentRow=prev;
+        }
+        return Value::makeTable(result);
+    }
+
     return Value();
 }
